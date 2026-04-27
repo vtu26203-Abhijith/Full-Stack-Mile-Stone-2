@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TalentBridge – Job Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --amber: #F59E0B;
+    --amber-light: #FCD34D;
+    --dark: #0D0D0D;
+    --panel: #161616;
+    --card: #1E1E1E;
+    --border: #2A2A2A;
+    --muted: #6B7280;
+    --text: #F3F4F6;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--dark); color: var(--text); margin: 0; min-height: 100vh; overflow-x: hidden; }
+  h1,h2,h3,h4,.font-display { font-family: 'Syne', sans-serif; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Page transitions */
+  .page { display: none; animation: fadeIn .35s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Amber glow */
+  .glow { box-shadow: 0 0 30px rgba(245,158,11,.18); }
+  .btn-amber { background: var(--amber); color: #000; font-family: 'Syne', sans-serif; font-weight: 700; letter-spacing: .03em; border: none; cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: var(--amber-light); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(245,158,11,.4); }
+  .btn-outline { border: 1.5px solid var(--border); background: transparent; color: var(--text); font-family: 'Syne', sans-serif; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: rgba(245,158,11,.35); transform: translateY(-2px); }
+
+  /* Input */
+  .inp { background: var(--panel); border: 1.5px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 14px; width: 100%; font-family: 'DM Sans', sans-serif; transition: border-color .2s; outline: none; font-size: 14px; }
+  .inp:focus { border-color: var(--amber); }
+  .inp::placeholder { color: var(--muted); }
+  label { font-size: 13px; color: #9CA3AF; font-weight: 500; display: block; margin-bottom: 5px; }
+
+  /* Badge */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: 'Syne', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .badge-amber { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+  .badge-green { background: rgba(34,197,94,.12); color: #4ADE80; border: 1px solid rgba(34,197,94,.25); }
+  .badge-red { background: rgba(239,68,68,.12); color: #F87171; border: 1px solid rgba(239,68,68,.25); }
+  .badge-blue { background: rgba(59,130,246,.12); color: #60A5FA; border: 1px solid rgba(59,130,246,.25); }
+  .badge-gray { background: rgba(107,114,128,.15); color: #9CA3AF; border: 1px solid rgba(107,114,128,.25); }
+
+  /* Sidebar nav */
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted); transition: all .2s; font-family: 'DM Sans', sans-serif; }
+  .nav-item:hover { background: rgba(245,158,11,.08); color: var(--text); }
+  .nav-item.active { background: rgba(245,158,11,.12); color: var(--amber); }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* Hero gradient mesh */
+  .hero-mesh { background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(245,158,11,.22) 0%, transparent 70%), radial-gradient(ellipse 40% 40% at 80% 60%, rgba(245,158,11,.08) 0%, transparent 60%), var(--dark); }
+
+  /* Ticker */
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .ticker-inner { display: flex; animation: ticker 30s linear infinite; white-space: nowrap; }
+  .ticker-inner:hover { animation-play-state: paused; }
+
+  /* Stat counter */
+  .stat-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; color: var(--amber); }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 28px; right: 28px; z-index: 9999; }
+  .toast-item { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--amber); padding: 14px 20px; border-radius: 10px; margin-top: 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: toastIn .3s ease; min-width: 240px; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 32px; animation: fadeIn .25s ease; }
+
+  /* Progress bar */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--amber-light)); border-radius: 3px; transition: width .6s ease; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  td { padding: 14px 16px; font-size: 13px; border-bottom: 1px solid rgba(42,42,42,.6); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* Tag chip */
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 5px; font-size: 11px; font-weight: 500; background: rgba(255,255,255,.06); color: #D1D5DB; margin: 2px; }
+
+  /* Selected tab */
+  .tab { padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Syne', sans-serif; transition: all .2s; color: var(--muted); }
+  .tab.active { background: rgba(245,158,11,.12); color: var(--amber); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* Notification dot */
+  .notif-dot { width: 8px; height: 8px; background: var(--amber); border-radius: 50%; display: inline-block; }
+
+  /* Avatar */
+  .avatar { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+
+  /* Checkbox custom */
+  input[type=checkbox] { accent-color: var(--amber); width: 15px; height: 15px; }
+
+  /* Range */
+  input[type=range] { accent-color: var(--amber); }
+
+  /* Select */
+  select.inp { cursor: pointer; }
+
+  /* Animated underline on title */
+  .underline-amber { position: relative; display: inline-block; }
+  .underline-amber::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 100%; height: 3px; background: var(--amber); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== LANDING PAGE ===================== -->
+<div id="page-landing" class="page active">
+  <!-- Navbar -->
+  <nav style="border-bottom:1px solid var(--border);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;background:rgba(13,13,13,.85);">
+    <div style="max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:32px;height:32px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" style="width:16px;height:16px;"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;">TalentBridge</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn-outline" style="padding:8px 18px;border-radius:8px;font-size:13px;" onclick="showAuth('login')">Sign In</button>
+        <button class="btn-amber" style="padding:8px 20px;border-radius:8px;font-size:13px;" onclick="showAuth('register')">Get Started</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero-mesh" style="padding:100px 24px 80px;text-align:center;">
+    <div style="max-width:780px;margin:0 auto;">
+      <div class="badge badge-amber" style="margin-bottom:20px;font-size:11px;">✦ 2,400+ Active Opportunities</div>
+      <h1 style="font-size:clamp(2.4rem,6vw,4rem);font-weight:800;line-height:1.1;margin:0 0 20px;">
+        Find Your Next <span style="color:var(--amber);">Dream Job</span><br/>Or Perfect Hire
+      </h1>
+      <p style="color:#9CA3AF;font-size:16px;max-width:520px;margin:0 auto 40px;line-height:1.7;">TalentBridge connects ambitious professionals with forward-thinking companies. Your career journey starts here.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn-amber" style="padding:14px 32px;border-radius:10px;font-size:15px;" onclick="showAuth('register','seeker')">🎓 I'm Job Seeking</button>
+        <button class="btn-outline" style="padding:14px 32px;border-radius:10px;font-size:15px;" onclick="showAuth('register','employer')">🏢 I'm Hiring</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ticker -->
+  <div style="background:var(--panel);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:14px 0;overflow:hidden;">
+    <div class="ticker-inner" id="ticker"></div>
+  </div>
+
+  <!-- Stats -->
+  <section style="max-width:900px;margin:0 auto;padding:80px 24px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;">
+      <div class="card" style="padding:28px;text-align:center;">
+        <div class="stat-num">12,400+</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px;">Active Jobs</div>
+      </div>
+      <div class="card" style="padding:28px;text-align:center;">
+        <div class="stat-num">3,800+</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px;">Companies</div>
+      </div>
+      <div class="card" style="padding:28px;text-align:center;">
+        <div class="stat-num">98K+</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px;">Job Seekers</div>
+      </div>
+      <div class="card" style="padding:28px;text-align:center;">
+        <div class="stat-num">87%</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px;">Placement Rate</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Jobs Preview -->
+  <section style="max-width:1100px;margin:0 auto;padding:0 24px 80px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+      <h2 style="font-size:1.6rem;font-weight:800;margin:0;">Featured <span class="underline-amber">Listings</span></h2>
+      <button class="btn-outline" style="padding:8px 18px;border-radius:8px;font-size:13px;" onclick="showAuth('login')">View All →</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;" id="landing-jobs"></div>
+  </section>
+
+  <!-- Footer -->
+  <footer style="border-top:1px solid var(--border);padding:32px 24px;text-align:center;color:var(--muted);font-size:13px;">
+    <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--amber);">TalentBridge</span> — Connecting talent with opportunity &nbsp;·&nbsp; Built with ❤️
+  </footer>
+</div>
+
+<!-- ===================== AUTH PAGE ===================== -->
+<div id="page-auth" class="page">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 60% 50% at 30% 50%,rgba(245,158,11,.1) 0%,transparent 70%),var(--dark);">
+    <div style="width:100%;max-width:460px;">
+      <!-- Back -->
+      <button class="btn-outline" style="padding:7px 14px;border-radius:7px;font-size:13px;margin-bottom:28px;" onclick="showPage('landing')">← Back</button>
+      <div class="card glow" style="padding:36px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;">
+          <div style="width:28px;height:28px;background:var(--amber);border-radius:7px;display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" style="width:14px;height:14px;"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+          </div>
+          <span style="font-family:'Syne',sans-serif;font-weight:800;">TalentBridge</span>
+        </div>
+
+        <!-- Toggle -->
+        <div style="display:flex;background:var(--panel);border-radius:9px;padding:4px;margin-bottom:24px;" id="auth-toggle">
+          <button id="toggle-login" class="tab active" style="flex:1;text-align:center;" onclick="switchAuth('login')">Sign In</button>
+          <button id="toggle-register" class="tab" style="flex:1;text-align:center;" onclick="switchAuth('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="form-login">
+          <h2 style="font-size:1.3rem;font-weight:800;margin:0 0 6px;">Welcome back</h2>
+          <p style="color:var(--muted);font-size:13px;margin:0 0 24px;">Sign in to your account</p>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div><label>Email</label><input class="inp" type="email" id="login-email" placeholder="you@example.com"/></div>
+            <div><label>Password</label><input class="inp" type="password" id="login-pass" placeholder="••••••••"/></div>
+          </div>
+          <div style="margin-top:10px;margin-bottom:20px;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="remember"/><label style="margin:0;font-size:12px;cursor:pointer;" for="remember">Remember me</label>
+          </div>
+          <button class="btn-amber" style="width:100%;padding:12px;border-radius:9px;font-size:14px;" onclick="doLogin()">Sign In →</button>
+          <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:16px;">Demo: seeker@demo.com / employer@demo.com / admin@demo.com (any password)</p>
+        </div>
+
+        <!-- Register Form -->
+        <div id="form-register" style="display:none;">
+          <h2 style="font-size:1.3rem;font-weight:800;margin:0 0 6px;">Create account</h2>
+          <p style="color:var(--muted);font-size:13px;margin:0 0 24px;">Join thousands of professionals</p>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div><label>Full Name</label><input class="inp" type="text" id="reg-name" placeholder="Alex Johnson"/></div>
+            <div><label>Email</label><input class="inp" type="email" id="reg-email" placeholder="you@example.com"/></div>
+            <div><label>Password</label><input class="inp" type="password" id="reg-pass" placeholder="Min. 8 characters"/></div>
+            <div>
+              <label>I am a</label>
+              <select class="inp" id="reg-role">
+                <option value="seeker">Job Seeker / Student</option>
+                <option value="employer">Employer / Company</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-amber" style="width:100%;padding:12px;border-radius:9px;font-size:14px;margin-top:20px;" onclick="doRegister()">Create Account →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SEEKER DASHBOARD ===================== -->
+<div id="page-seeker" class="page">
+  <div style="display:flex;min-height:100vh;">
+    <!-- Sidebar -->
+    <aside id="seeker-sidebar" style="width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 6px 20px;">
+        <div style="width:26px;height:26px;background:var(--amber);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" style="width:13px;height:13px;"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;">TalentBridge</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;">
+        <div class="nav-item active" onclick="seekerTab('home')" id="snav-home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Dashboard
+        </div>
+        <div class="nav-item" onclick="seekerTab('jobs')" id="snav-jobs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>Browse Jobs
+        </div>
+        <div class="nav-item" onclick="seekerTab('applications')" id="snav-applications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>My Applications
+        </div>
+        <div class="nav-item" onclick="seekerTab('profile')" id="snav-profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile
+        </div>
+        <div class="nav-item" onclick="seekerTab('notifications')" id="snav-notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Notifications <span class="notif-dot" id="notif-dot-s" style="margin-left:auto;"></span>
+        </div>
+      </div>
+      <div style="padding-top:12px;border-top:1px solid var(--border);">
+        <div class="nav-item" onclick="doLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign Out
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main style="flex:1;overflow-x:hidden;">
+      <!-- Header -->
+      <div style="padding:20px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:rgba(13,13,13,.9);backdrop-filter:blur(10px);z-index:10;">
+        <div>
+          <h2 id="seeker-page-title" style="margin:0;font-size:1.1rem;font-weight:800;">Dashboard</h2>
+          <p id="seeker-page-sub" style="margin:0;font-size:12px;color:var(--muted);">Welcome back!</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="avatar" style="background:rgba(245,158,11,.15);color:var(--amber);" id="seeker-avatar-nav">JS</div>
+        </div>
+      </div>
+
+      <div style="padding:28px;">
+        <!-- HOME TAB -->
+        <div id="stab-home">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:28px;">
+            <div class="card" style="padding:22px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Applications</div>
+              <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--amber);" id="s-stat-apps">0</div>
+            </div>
+            <div class="card" style="padding:22px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Shortlisted</div>
+              <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#4ADE80;" id="s-stat-short">0</div>
+            </div>
+            <div class="card" style="padding:22px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Pending</div>
+              <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#60A5FA;" id="s-stat-pend">0</div>
+            </div>
+            <div class="card" style="padding:22px;">
+              <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Profile Views</div>
+              <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#E879F9;">24</div>
+            </div>
+          </div>
+
+          <!-- Profile Completion -->
+          <div class="card" style="padding:22px;margin-bottom:20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <span style="font-weight:700;font-size:14px;">Profile Completion</span>
+              <span style="font-size:13px;color:var(--amber);font-weight:700;" id="profile-pct">65%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="profile-bar" style="width:65%;"></div></div>
+            <p style="font-size:12px;color:var(--muted);margin-top:10px;">Complete your profile to get better job matches.</p>
+          </div>
+
+          <!-- Recent Applications -->
+          <div class="card" style="padding:22px;">
+            <h3 style="font-size:15px;font-weight:800;margin:0 0 16px;">Recent Applications</h3>
+            <div id="seeker-recent-apps"></div>
+          </div>
+        </div>
+
+        <!-- JOBS TAB -->
+        <div id="stab-jobs" style="display:none;">
+          <!-- Filters -->
+          <div class="card" style="padding:18px;margin-bottom:20px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end;">
+              <div><label>Search</label><input class="inp" type="text" id="job-search" placeholder="Job title, skills..." oninput="renderJobs()"/></div>
+              <div><label>Category</label>
+                <select class="inp" id="job-cat" onchange="renderJobs()">
+                  <option value="">All Categories</option>
+                  <option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Healthcare</option><option>Education</option>
+                </select>
+              </div>
+              <div><label>Location</label>
+                <select class="inp" id="job-loc" onchange="renderJobs()">
+                  <option value="">All Locations</option>
+                  <option>Remote</option><option>New York</option><option>San Francisco</option><option>London</option><option>Berlin</option>
+                </select>
+              </div>
+              <button class="btn-amber" style="padding:10px 18px;border-radius:8px;font-size:13px;white-space:nowrap;" onclick="renderJobs()">Search</button>
+            </div>
+          </div>
+          <div id="jobs-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;"></div>
+        </div>
+
+        <!-- APPLICATIONS TAB -->
+        <div id="stab-applications" style="display:none;">
+          <div class="card" style="overflow:hidden;">
+            <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;gap:8px;" id="app-filter-tabs">
+              <span class="tab active" onclick="filterApps('all',this)">All</span>
+              <span class="tab" onclick="filterApps('Pending',this)">Pending</span>
+              <span class="tab" onclick="filterApps('Shortlisted',this)">Shortlisted</span>
+              <span class="tab" onclick="filterApps('Rejected',this)">Rejected</span>
+            </div>
+            <div id="apps-table-container"></div>
+          </div>
+        </div>
+
+        <!-- PROFILE TAB -->
+        <div id="stab-profile" style="display:none;">
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:20px;">
+            <div>
+              <div class="card" style="padding:24px;text-align:center;margin-bottom:16px;">
+                <div class="avatar" style="width:72px;height:72px;border-radius:16px;background:rgba(245,158,11,.15);color:var(--amber);font-size:24px;margin:0 auto 12px;" id="s-avatar-big">JS</div>
+                <h3 style="font-size:16px;font-weight:800;margin:0 0 4px;" id="s-profile-name">Job Seeker</h3>
+                <p style="font-size:12px;color:var(--muted);margin:0 0 14px;" id="s-profile-email">seeker@demo.com</p>
+                <div class="badge badge-blue" style="margin-bottom:16px;">Job Seeker</div>
+                <div style="display:flex;flex-direction:column;gap:8px;text-align:left;font-size:13px;color:var(--muted);">
+                  <span>📍 New York, USA</span>
+                  <span>🎓 B.Tech Computer Science</span>
+                  <span>📅 Joined Apr 2025</span>
+                </div>
+              </div>
+              <div class="card" style="padding:20px;">
+                <h4 style="font-size:13px;font-weight:800;margin:0 0 14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">Skills</h4>
+                <div id="skills-display">
+                  <span class="chip">React</span><span class="chip">Node.js</span><span class="chip">Python</span><span class="chip">SQL</span><span class="chip">Java</span><span class="chip">Spring Boot</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="card" style="padding:24px;">
+                <h3 style="font-size:15px;font-weight:800;margin:0 0 18px;">Edit Profile</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div><label>Full Name</label><input class="inp" type="text" id="p-name" value="Alex Johnson"/></div>
+                  <div><label>Title</label><input class="inp" type="text" id="p-title" value="Full Stack Developer"/></div>
+                  <div><label>Email</label><input class="inp" type="email" id="p-email" value="seeker@demo.com"/></div>
+                  <div><label>Phone</label><input class="inp" type="tel" id="p-phone" value="+1 555 0100"/></div>
+                  <div><label>Location</label><input class="inp" type="text" id="p-loc" value="New York, USA"/></div>
+                  <div><label>Experience</label>
+                    <select class="inp" id="p-exp">
+                      <option>Fresher</option><option selected>1-2 years</option><option>3-5 years</option><option>5+ years</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-top:14px;"><label>Bio</label><textarea class="inp" rows="3" style="resize:vertical;">Passionate full-stack developer with experience in React and Spring Boot. Looking for challenging opportunities.</textarea></div>
+                <button class="btn-amber" style="margin-top:16px;padding:10px 24px;border-radius:8px;font-size:13px;" onclick="saveProfile()">Save Changes</button>
+              </div>
+              <div class="card" style="padding:24px;">
+                <h3 style="font-size:15px;font-weight:800;margin:0 0 14px;">Resume Upload</h3>
+                <div style="border:2px dashed var(--border);border-radius:10px;padding:32px;text-align:center;cursor:pointer;transition:border-color .2s;" onmouseenter="this.style.borderColor='var(--amber)'" onmouseleave="this.style.borderColor='var(--border)'" onclick="document.getElementById('resume-file').click()">
+                  <div style="font-size:28px;margin-bottom:8px;">📄</div>
+                  <p style="margin:0;font-size:13px;font-weight:600;">Drop your resume here or click to browse</p>
+                  <p style="margin:6px 0 0;font-size:11px;color:var(--muted);">PDF, DOC, DOCX up to 5MB</p>
+                  <input type="file" id="resume-file" style="display:none;" accept=".pdf,.doc,.docx" onchange="handleResumeUpload(this)"/>
+                </div>
+                <div id="resume-status" style="margin-top:10px;font-size:13px;color:var(--muted);">No resume uploaded yet.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTIFICATIONS TAB -->
+        <div id="stab-notifications" style="display:none;">
+          <div class="card" style="overflow:hidden;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+              <h3 style="font-size:15px;font-weight:800;margin:0;">Notifications</h3>
+              <button class="btn-outline" style="padding:6px 14px;border-radius:7px;font-size:12px;" onclick="clearNotifications()">Mark all read</button>
+            </div>
+            <div id="notif-list" style="padding:8px 0;"></div>
+          </div>
+        </div>
+      </div><!-- /padding -->
+    </main>
+  </div>
+</div>
+
+<!-- ===================== EMPLOYER DASHBOARD ===================== -->
+<div id="page-employer" class="page">
+  <div style="display:flex;min-height:100vh;">
+    <!-- Sidebar -->
+    <aside style="width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 6px 20px;">
+        <div style="width:26px;height:26px;background:var(--amber);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" style="width:13px;height:13px;"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;">TalentBridge</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;">
+        <div class="nav-item active" onclick="employerTab('home')" id="enav-home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Dashboard
+        </div>
+        <div class="nav-item" onclick="employerTab('post')" id="enav-post">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Post a Job
+        </div>
+        <div class="nav-item" onclick="employerTab('listings')" id="enav-listings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>My Listings
+        </div>
+        <div class="nav-item" onclick="employerTab('applicants')" id="enav-applicants">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Applicants
+        </div>
+      </div>
+      <div style="padding-top:12px;border-top:1px solid var(--border);">
+        <div class="nav-item" onclick="doLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign Out
+        </div>
+      </div>
+    </aside>
+    <main style="flex:1;overflow-x:hidden;">
+      <div style="padding:20px 28px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(13,13,13,.9);backdrop-filter:blur(10px);z-index:10;">
+        <h2 id="emp-page-title" style="margin:0;font-size:1.1rem;font-weight:800;">Dashboard</h2>
+        <p style="margin:0;font-size:12px;color:var(--muted);">Employer Portal</p>
+      </div>
+      <div style="padding:28px;">
+
+        <!-- EMPLOYER HOME -->
+        <div id="etab-home">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:28px;">
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Active Jobs</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--amber);" id="e-stat-jobs">0</div></div>
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Total Applicants</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#4ADE80;" id="e-stat-apps">0</div></div>
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Shortlisted</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#60A5FA;" id="e-stat-short">0</div></div>
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Hired</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#E879F9;">3</div></div>
+          </div>
+          <div class="card" style="padding:22px;">
+            <h3 style="font-size:15px;font-weight:800;margin:0 0 16px;">My Job Listings</h3>
+            <div id="emp-listings-preview"></div>
+          </div>
+        </div>
+
+        <!-- POST JOB -->
+        <div id="etab-post" style="display:none;">
+          <div class="card" style="padding:28px;max-width:700px;">
+            <h3 style="font-size:16px;font-weight:800;margin:0 0 20px;">Post a New Job</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div style="grid-column:1/-1;"><label>Job Title *</label><input class="inp" type="text" id="j-title" placeholder="e.g. Senior React Developer"/></div>
+              <div><label>Category</label>
+                <select class="inp" id="j-cat">
+                  <option>Technology</option><option>Design</option><option>Marketing</option><option>Finance</option><option>Healthcare</option><option>Education</option>
+                </select>
+              </div>
+              <div><label>Location</label><input class="inp" type="text" id="j-loc" placeholder="e.g. Remote, New York"/></div>
+              <div><label>Salary Range</label><input class="inp" type="text" id="j-salary" placeholder="e.g. $80k – $120k"/></div>
+              <div><label>Experience Level</label>
+                <select class="inp" id="j-exp">
+                  <option>Fresher</option><option>1-2 years</option><option>3-5 years</option><option>5+ years</option>
+                </select>
+              </div>
+              <div><label>Job Type</label>
+                <select class="inp" id="j-type">
+                  <option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option>
+                </select>
+              </div>
+              <div><label>Deadline</label><input class="inp" type="date" id="j-deadline"/></div>
+              <div style="grid-column:1/-1;"><label>Required Skills (comma separated)</label><input class="inp" type="text" id="j-skills" placeholder="React, Node.js, PostgreSQL"/></div>
+              <div style="grid-column:1/-1;"><label>Job Description *</label><textarea class="inp" rows="5" id="j-desc" style="resize:vertical;" placeholder="Describe the role, responsibilities, and what you're looking for..."></textarea></div>
+            </div>
+            <button class="btn-amber" style="margin-top:20px;padding:12px 28px;border-radius:9px;font-size:14px;" onclick="postJob()">Publish Job →</button>
+          </div>
+        </div>
+
+        <!-- MY LISTINGS -->
+        <div id="etab-listings" style="display:none;">
+          <div id="emp-full-listings"></div>
+        </div>
+
+        <!-- APPLICANTS -->
+        <div id="etab-applicants" style="display:none;">
+          <div class="card" style="padding:18px;margin-bottom:16px;">
+            <label>Filter by Job</label>
+            <select class="inp" id="app-job-filter" onchange="renderEmployerApplicants()" style="max-width:360px;"></select>
+          </div>
+          <div class="card" style="overflow:hidden;">
+            <div id="applicants-table"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===================== ADMIN DASHBOARD ===================== -->
+<div id="page-admin" class="page">
+  <div style="display:flex;min-height:100vh;">
+    <aside style="width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 6px 20px;">
+        <div style="width:26px;height:26px;background:var(--amber);border-radius:6px;display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" style="width:13px;height:13px;"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;">Admin Panel</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;">
+        <div class="nav-item active" onclick="adminTab('overview')" id="anav-overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview
+        </div>
+        <div class="nav-item" onclick="adminTab('users')" id="anav-users">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Users
+        </div>
+        <div class="nav-item" onclick="adminTab('jobs')" id="anav-jobs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>All Jobs
+        </div>
+      </div>
+      <div style="padding-top:12px;border-top:1px solid var(--border);">
+        <div class="nav-item" onclick="doLogout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign Out
+        </div>
+      </div>
+    </aside>
+    <main style="flex:1;overflow-x:hidden;">
+      <div style="padding:20px 28px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(13,13,13,.9);backdrop-filter:blur(10px);z-index:10;">
+        <h2 style="margin:0;font-size:1.1rem;font-weight:800;">Admin Dashboard</h2>
+        <p style="margin:0;font-size:12px;color:var(--muted);">System Overview</p>
+      </div>
+      <div style="padding:28px;">
+        <!-- OVERVIEW -->
+        <div id="atab-overview">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;">
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Total Users</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--amber);" id="a-stat-users">0</div></div>
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Active Jobs</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#4ADE80;" id="a-stat-jobs">0</div></div>
+            <div class="card" style="padding:22px;"><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Applications</div><div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#60A5FA;" id="a-stat-apps">0</div></div>
+          </div>
+          <div class="card" style="padding:22px;">
+            <h3 style="font-size:15px;font-weight:800;margin:0 0 16px;">Recent Activity</h3>
+            <div id="admin-activity"></div>
+          </div>
+        </div>
+        <!-- USERS -->
+        <div id="atab-users" style="display:none;">
+          <div class="card" style="overflow:hidden;"><div id="admin-users-table"></div></div>
+        </div>
+        <!-- JOBS -->
+        <div id="atab-jobs" style="display:none;">
+          <div class="card" style="overflow:hidden;"><div id="admin-jobs-table"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Job Detail Modal -->
+<div id="job-modal" style="display:none;" class="modal-overlay" onclick="if(event.target===this)closeJobModal()">
+  <div class="modal-box">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="avatar" id="modal-logo" style="width:52px;height:52px;border-radius:12px;background:rgba(245,158,11,.15);color:var(--amber);font-size:18px;"></div>
+        <div>
+          <h2 id="modal-title" style="margin:0;font-size:1.2rem;font-weight:800;"></h2>
+          <p id="modal-company" style="margin:0;font-size:13px;color:var(--muted);"></p>
+        </div>
+      </div>
+      <button onclick="closeJobModal()" style="background:rgba(255,255,255,.07);border:none;color:var(--text);cursor:pointer;padding:6px 10px;border-radius:7px;font-size:16px;">✕</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;" id="modal-badges"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;">
+      <div class="card" style="padding:14px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">SALARY</div><div style="font-weight:700;font-size:14px;" id="modal-salary"></div></div>
+      <div class="card" style="padding:14px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">DEADLINE</div><div style="font-weight:700;font-size:14px;" id="modal-deadline"></div></div>
+    </div>
+    <h4 style="font-size:13px;font-weight:700;margin:0 0 10px;">Description</h4>
+    <p id="modal-desc" style="font-size:13px;color:#D1D5DB;line-height:1.7;margin:0 0 18px;"></p>
+    <h4 style="font-size:13px;font-weight:700;margin:0 0 10px;">Required Skills</h4>
+    <div id="modal-skills" style="margin-bottom:24px;"></div>
+    <button class="btn-amber" id="modal-apply-btn" style="width:100%;padding:13px;border-radius:9px;font-size:14px;" onclick="applyJob()">Apply Now →</button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast"></div>
